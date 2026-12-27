@@ -1,10 +1,22 @@
-# Package development and publishing on GitHub
+[← Git and GitHub Guide](../README.md) | [Previous: GitHub Pages](04-GitHub-Pages.md) | [Next: Publishing a NuGet Package to GitHub →](06-Publishing-a-NuGet-Package.md)
+
+# Package Development and Publishing
+
+A **package** is reusable code bundled with a name and version, so other projects can install it instead of copying files. This page covers how to deliver one through GitHub. Read the overview, then go to your language:
+
+- [C#](#c-github-packages-nuget)
+- [JavaScript and TypeScript](#javascript-and-typescript-github-packages-npm)
+- [C and C++](#c-and-c-repo-or-binary-release)
+- [Python](#python-repo-or-wheel-release)
+- [Go](#go-repo-delivery-only)
+- [Rust](#rust-repo-delivery-only)
+- [Quick reference: where the token goes](#quick-reference-where-the-token-goes)
 
 ## Overview: three delivery paths
 
 Every package on GitHub reaches consumers by one of three paths, and the language decides which are available.
 
-1. **GitHub Packages (native registry).** You publish a versioned package to GitHub’s own registry for that ecosystem; consumers install with their normal package manager. Only npm, NuGet, Maven/Gradle, RubyGems and containers are supported.
+1. **GitHub Packages (native registry).** You publish a versioned package to GitHub’s own **registry** (a server that stores packages) for that ecosystem; consumers install with their normal package manager. Only npm, NuGet, Maven/Gradle, RubyGems and containers are supported.
 2. **Repo delivery.** The package manager pulls source straight from the git repository, pinned to a tag or commit.
 3. **Binary release delivery.** You attach a built artifact (wheel, tarball, prebuilt library) to a GitHub Release and consumers download it by URL.
 
@@ -19,7 +31,7 @@ Every package on GitHub reaches consumers by one of three paths, and the languag
 
 The “Yes” cells in column 1 are the standard workflow for that ecosystem. Everything else is a convention you document for consumers.
 
-Authentication is the shared cost. Installing from GitHub Packages or from a private repo needs a token: a classic personal access token with `read:packages` (and `repo` for private source). Fine-grained tokens do not work with GitHub Packages. Inside GitHub Actions, use the built-in `GITHUB_TOKEN` with `packages: write` to publish. The publish workflows in this guide run on GitHub Actions; see [GitHub Actions](GitHubActions.md) for how workflow files work.
+Authentication is the shared cost. Installing from GitHub Packages (even a public npm or NuGet package) or from a private repo needs a token: a classic **personal access token** (PAT), which acts as a password with limited permissions, with `read:packages` (and `repo` for private source). Fine-grained tokens do not work with GitHub Packages. Inside GitHub Actions, use the built-in `GITHUB_TOKEN` with `packages: write` to publish. The publish workflows in this guide run on GitHub Actions; see [GitHub Actions](03-GitHub-Actions.md) for how workflow files work.
 
 ### Creating a release from the GitHub website
 
@@ -43,11 +55,11 @@ gh release create v1.2.3 dist/* --title "v1.2.3" --generate-notes
 
 The trade-off: hand-built files depend on your machine, and you must build each platform yourself. The Actions workflows in the language sections build them reproducibly on every tag.
 
-For more on tags, release notes and editing a published release, see [GitHub Releases](GitHubRelease.md).
+For more on tags, release notes and editing a published release, see [GitHub Releases](02-GitHub-Releases.md).
 
 ## C#: GitHub Packages (NuGet)
 
-C# uses path 1. Publish a `.nupkg` to `https://nuget.pkg.github.com/OWNER/index.json` and consume it through a `nuget.config` that carries the token. For a screenshot walkthrough of creating the token and adding the source in Visual Studio, see [Publishing a NuGet Package to GitHub](PublishingNugetPackage.md).
+C# uses path 1. Publish a `.nupkg` to `https://nuget.pkg.github.com/OWNER/index.json` and consume it through a `nuget.config` that carries the token. For a screenshot walkthrough of creating the token and adding the source in Visual Studio, see [Publishing a NuGet Package to GitHub](06-Publishing-a-NuGet-Package.md).
 
 ### 1. Package metadata
 
@@ -78,8 +90,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
           source-url: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
@@ -150,12 +162,14 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           registry-url: 'https://npm.pkg.github.com'
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -233,12 +247,12 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --config Release
       - run: cmake --install build --config Release --prefix stage
       - run: cmake -E tar czf widgets-${{ github.ref_name }}-${{ runner.os }}.tar.gz stage
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: widgets-*.tar.gz
 ```
@@ -300,13 +314,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: python -m pip install build
       - run: python -m build
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: dist/*
 ```
@@ -415,5 +429,5 @@ Gotchas that apply across languages:
 - Publishing from Actions uses `GITHUB_TOKEN` and needs `permissions: packages: write` (or `contents: write` for release uploads).
 - Consuming from outside Actions needs a classic personal access token. Fine-grained tokens are not accepted by GitHub Packages.
 - Keep tokens in environment variables or secrets. Config files that reference `${GITHUB_TOKEN}` or `%GITHUB_TOKEN%` are safe to commit.
-- Package names for npm must be scoped to the lowercase owner; NuGet and npm packages show up under the repo’s Packages tab and inherit its visibility.
+- Package names for npm must be scoped to the lowercase owner; NuGet and npm packages linked to a repo show up on its page and inherit its access permissions, but not its visibility. A new package is private until you change that in the package’s settings.
 - Version by tag everywhere (`v1.2.3`). For Go, Rust git dependencies and CMake `GIT_TAG`, the tag is the version, so never move a published tag.

@@ -1,13 +1,15 @@
+[← Git and GitHub Guide](../README.md) | [Previous: Common Git Commands](01-Common-Git-Commands.md) | [Next: GitHub Actions →](03-GitHub-Actions.md)
+
 # GitHub Releases
 
-A GitHub Release packages a version of your repository for people to discover and download. A release is associated with a Git tag, which marks a specific commit in your repository's history.
+A GitHub Release packages a version of your repository for people to discover and download. A release is associated with a Git **tag**: a permanent name, such as `v1.4.0`, for a specific commit in your repository's history. A branch moves forward as you add commits, but a tag stays where it is.
 
-<u>Important takeaway:</u> A release can also include the compiled binaries or other assets you want to distribute. This enables users to download ready-to-use applications or libraries. 
+> **Important takeaway:** A release can also include the compiled binaries or other assets you want to distribute. This enables users to download ready-to-use applications or libraries.
 
 ## Before creating a release
 
 1. Make sure the changes you want to publish have been merged into the intended branch.
-2. Choose a version number and tag name. A common convention is `vMAJOR.MINOR.PATCH`, such as `v1.4.0`:
+2. Choose a version number and tag name. A common convention is **semantic versioning**, written `vMAJOR.MINOR.PATCH`, such as `v1.4.0`:
    - **Major**: incompatible changes.
    - **Minor**: new, backward-compatible functionality.
    - **Patch**: backward-compatible fixes.
@@ -26,7 +28,7 @@ A GitHub Release packages a version of your repository for people to discover an
 
 ## Create and push a tag with Git
 
-You can create an annotated tag locally and push it before drafting the release on GitHub:
+You can create an **annotated tag** (one that stores a message, author, and date) locally and push it before drafting the release on GitHub:
 
 ```bash
 git switch main
@@ -47,4 +49,4 @@ Release assets are optional downloadable files, such as compiled binaries or pac
 
 ## Updating a release
 
-Open the release and choose **Edit** to correct its title, notes, or assets. An existing tag can be selected for another release, but a version should identify one release and one source commit. For follow-up changes, create a new tag and version rather than silently replacing the content associated with a published version.
+Open the release and choose **Edit** to correct its title, notes, or assets. You can also point the release at a different tag, but a version should identify one release and one source commit. For follow-up changes, create a new tag and version rather than silently replacing the content associated with a published version.

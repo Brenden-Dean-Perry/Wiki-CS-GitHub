@@ -1,13 +1,15 @@
+[← Git and GitHub Guide](../README.md) | [Previous: GitHub Releases](02-GitHub-Releases.md) | [Next: GitHub Pages →](04-GitHub-Pages.md)
+
 # GitHub Actions
 
-GitHub Actions automates tasks in a repository, such as building and testing code, publishing packages, or responding to repository events. Automation is defined in YAML workflow files stored in `.github/workflows/`.
+GitHub Actions automates tasks in a repository, such as building and testing code, publishing packages, or responding to repository events. Automation is defined in YAML (an indented text format for settings) workflow files stored in `.github/workflows/`.
 
 ## Core concepts
 
 - **Workflow**: An automated process described by a YAML file.
 - **Event**: What starts a workflow, such as a push, pull request, release, or manual dispatch.
 - **Job**: A group of steps that runs on a runner. Jobs run in parallel by default; use `needs` when one job must wait for another.
-- **Runner**: The machine that executes a job, for example `ubuntu-latest` or a self-hosted runner.
+- **Runner**: The machine that executes a job, for example `ubuntu-latest` or a self-hosted runner. A GitHub-hosted runner starts clean for each job, which is why workflows begin by checking out the code and installing tools.
 - **Step**: A shell command or reusable action run within a job. Marketplace actions are referenced with `uses`; commands are written with `run`.
 
 ## Add a workflow
@@ -35,10 +37,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -61,14 +63,16 @@ jobs:
 - `release`: Run when a release event occurs, for example when it is published. Choose the event type carefully if the workflow should only run for published releases.
 - `workflow_dispatch`: Allow an authorized user to start a workflow manually from GitHub.
 
-See GitHub's workflow syntax documentation for available events, filters, and configuration options.
+See GitHub's [workflow syntax documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) for available events, filters, and configuration options.
 
 ## Secrets and permissions
 
 - Store credentials in repository or organization **Actions secrets** (or environment secrets), then reference them as `${{ secrets.SECRET_NAME }}`. Never commit tokens or passwords into workflow files, source code, or logs.
-- Give `GITHUB_TOKEN` only the permissions the workflow needs. Start with restrictive permissions, such as `contents: read`, and add narrowly scoped write permissions only for jobs that require them.
+- `GITHUB_TOKEN` is a temporary token that GitHub creates for each job, so the workflow can access its own repository. Give `GITHUB_TOKEN` only the permissions the workflow needs. Start with restrictive permissions, such as `contents: read`, and add narrowly scoped write permissions only for jobs that require them.
 - Do not expose secrets to code from untrusted pull requests. Review third-party actions before using them, keep their versions current, and consider pinning actions to a verified commit SHA when stronger supply-chain control is required.
 
 ## View and troubleshoot runs
 
 Open the repository's **Actions** tab, choose a workflow, then select a run and job to inspect its step-by-step logs. Confirm that the trigger and branch filters match the event you expected. For failed runs, check the first failing step, verify runner and SDK versions, and ensure the workflow's paths and required secrets are configured correctly.
+
+For a workflow that publishes a website, see [GitHub Pages](04-GitHub-Pages.md#option-b-publish-with-github-actions). For workflows that publish packages, see [Package Development and Publishing](05-Package-Publishing.md).
